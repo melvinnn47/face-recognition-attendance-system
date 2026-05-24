@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AttendAI — {% block title %}Dashboard{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #F7F7F5;
+      --surface: #FFFFFF;
+      --border:  #E8E8E4;
+      --text:    #1A1A1A;
+      --muted:   #8A8A82;
+      --accent:  #2563EB;
+      --green:   #16A34A;
+      --red:     #DC2626;
+      --amber:   #D97706;
+      --radius:  12px;
+      --shadow:  0 1px 3px rgba(0,0,0,0.06);
+    }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* Layout */
+    .layout { display:flex; min-height:100vh; }
+    .sidebar {
+      width:220px; background:var(--surface); border-right:1px solid var(--border);
+      padding:28px 16px; display:flex; flex-direction:column; gap:4px;
+      position:fixed; top:0; left:0; bottom:0; z-index:10;
+    }
+    .logo {
+      font-size:15px; font-weight:600; padding:0 8px 20px;
+      border-bottom:1px solid var(--border); margin-bottom:8px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .logo-dot { width:8px; height:8px; background:var(--accent); border-radius:50%; }
+
+    .nav-section {
+      font-size:10.5px; font-weight:600; color:var(--muted);
+      text-transform:uppercase; letter-spacing:0.8px;
+      padding:14px 8px 6px;
+    }
+
+    .nav-item {
+      display:flex; align-items:center; gap:10px; padding:9px 12px;
+      border-radius:8px; font-size:13.5px; font-weight:500;
+      color:var(--muted); cursor:pointer; transition:all 0.15s;
+      text-decoration:none;
+    }
+    .nav-item:hover { background:var(--bg); color:var(--text); }
+    .nav-item.active { background:#EFF6FF; color:var(--accent); }
+    .nav-icon { font-size:15px; width:20px; text-align:center; }
+
+    .main { margin-left:220px; flex:1; padding:36px 40px; max-width:1160px; }
+
+    /* Header */
+    .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:32px; }
+    .header-left h1 { font-size:22px; font-weight:600; letter-spacing:-0.3px; }
+    .header-left p  { font-size:13px; color:var(--muted); margin-top:3px; font-family:'DM Mono',monospace; }
+
+    /* Cards */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:22px 24px; box-shadow:var(--shadow); }
+    .card + .card { margin-top:20px; }
+    .card-title { font-size:14px; font-weight:600; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+    .card-title span { color:var(--muted); font-weight:400; font-size:12.5px; }
+
+    /* Stats grid */
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+    .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; box-shadow:var(--shadow); }
+    .stat-label { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; }
+    .stat-value { font-size:32px; font-weight:600; letter-spacing:-1px; line-height:1; }
+    .stat-value.blue  { color:var(--accent); }
+    .stat-value.green { color:var(--green); }
+    .stat-value.red   { color:var(--red); }
+    .stat-value.amber { color:var(--amber); }
+    .stat-sub { font-size:12px; color:var(--muted); margin-top:6px; }
+
+    /* Controls */
+    .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    input[type="text"], input[type="date"], input[type="time"], select {
+      border:1px solid var(--border); background:var(--surface);
+      padding:8px 14px; border-radius:8px; font-size:13.5px;
+      font-family:'DM Sans',sans-serif; color:var(--text); outline:none;
+      transition:border 0.15s;
+    }
+    input:focus, select:focus { border-color:var(--accent); }
+    input[type="text"] { width:190px; }
+
+    .date-range { display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:4px 10px; }
+    .date-range input[type="date"] { border:none; padding:4px 0; background:transparent; font-size:13px; }
+    .date-range input[type="date"]:focus { border:none; outline:none; }
+    .date-sep { color:var(--muted); font-size:13px; font-family:'DM Mono',monospace; }
+
+    /* Buttons */
+    .btn { padding:8px 16px; border-radius:8px; font-size:13.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer; border:none; transition:all 0.15s; display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
+    .btn-primary { background:var(--accent); color:#fff; }
+    .btn-primary:hover { background:#1d4ed8; }
+    .btn-outline { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+    .btn-outline:hover { background:var(--bg); }
+    .btn-export { background:#F0FDF4; color:var(--green); border:1px solid #BBF7D0; }
+    .btn-export:hover { background:#DCFCE7; }
+    .btn-danger { background:#FEF2F2; color:var(--red); border:1px solid #FECACA; }
+    .btn-danger:hover { background:#FEE2E2; }
+    .btn-sm { padding:5px 12px; font-size:12.5px; }
+
+    /* Table */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13.5px; }
+    thead tr { border-bottom:1px solid var(--border); }
+    th { text-align:left; padding:0 12px 12px; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+    td { padding:11px 12px; border-bottom:1px solid var(--border); }
+    tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:var(--bg); }
+
+    /* Badges */
+    .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:11.5px; font-weight:500; }
+    .badge-present { background:#F0FDF4; color:var(--green); }
+    .badge-absent  { background:#FEF2F2; color:var(--red); }
+    .badge-info    { background:#EFF6FF; color:var(--accent); }
+
+    .time-mono { font-family:'DM Mono',monospace; font-size:12.5px; color:var(--muted); }
+
+    /* Section header */
+    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .section-title  { font-size:15px; font-weight:600; }
+    .record-count   { font-size:12px; color:var(--muted); background:var(--bg); padding:3px 10px; border-radius:99px; border:1px solid var(--border); }
+
+    /* Percent bars */
+    .pct-list { display:flex; flex-direction:column; gap:12px; }
+    .pct-header { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+    .pct-name { font-weight:500; }
+    .pct-val  { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); }
+    .pct-bar-bg   { height:6px; background:var(--bg); border-radius:99px; overflow:hidden; }
+    .pct-bar-fill { height:100%; border-radius:99px; }
+
+    /* Empty */
+    .empty { text-align:center; padding:40px 20px; color:var(--muted); font-size:13.5px; }
+    .empty-icon { font-size:32px; margin-bottom:10px; }
+
+    /* Charts row */
+    .charts-row { display:grid; grid-template-columns:1.4fr 1fr; gap:16px; margin-bottom:28px; }
+
+    /* Flash messages */
+    .flash { padding:12px 18px; border-radius:8px; font-size:13.5px; font-weight:500; margin-bottom:20px; }
+    .flash.success { background:#F0FDF4; color:var(--green); border:1px solid #BBF7D0; }
+    .flash.error   { background:#FEF2F2; color:var(--red);   border:1px solid #FECACA; }
+    .flash.info    { background:#EFF6FF; color:var(--accent); border:1px solid #BFDBFE; }
+
+    /* Form group */
+    .form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+    .form-label { font-size:13px; font-weight:500; color:var(--text); }
+    .form-row   { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    select { width:100%; }
+
+    /* Student card grid */
+    .student-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:14px; }
+    .student-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius); padding:18px 20px;
+      display:flex; flex-direction:column; gap:10px;
+      box-shadow:var(--shadow);
+    }
+    .student-avatar {
+      width:44px; height:44px; border-radius:50%;
+      background:linear-gradient(135deg,#BFDBFE,#EFF6FF);
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; font-weight:600; color:var(--accent);
+    }
+    .student-name { font-size:14px; font-weight:600; }
+    .student-meta { font-size:12px; color:var(--muted); }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-dot"></span>AttendAI</div>
+
+    <div class="nav-section">Overview</div>
+    <a class="nav-item {% if active=='dashboard' %}active{% endif %}" href="/">
+      <span class="nav-icon">▦</span> Dashboard
+    </a>
+
+    <div class="nav-section">Records</div>
+    <a class="nav-item {% if active=='manual' %}active{% endif %}" href="/manual">
+      <span class="nav-icon">✎</span> Mark Attendance
+    </a>
+
+    <div class="nav-section">Students</div>
+    <a class="nav-item {% if active=='register' %}active{% endif %}" href="/register">
+      <span class="nav-icon">＋</span> Register Student
+    </a>
+    <a class="nav-item {% if active=='students' %}active{% endif %}" href="/students">
+      <span class="nav-icon">◎</span> All Students
+    </a>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

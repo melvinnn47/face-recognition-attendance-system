@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+
+{% block content %}
+<div class="header">
+  <div class="header-left">
+    <h1>All Students</h1>
+    <p>{{ students|length }} registered student{{ 's' if students|length != 1 }}</p>
+  </div>
+  <a href="/register" class="btn btn-primary">＋ Register New</a>
+</div>
+
+{% if students %}
+<div class="student-grid">
+  {% for s in students %}
+  <div class="student-card">
+    <div class="student-avatar">{{ s.name[0].upper() }}</div>
+    <div>
+      <div class="student-name">{{ s.name }}</div>
+      <div class="student-meta">{{ s.encodings }} face angle{{ 's' if s.encodings != 1 }} stored</div>
+    </div>
+    <form method="POST" action="/students/delete"
+          onsubmit="return confirm('Delete {{ s.name }}? This cannot be undone.')">
+      <input type="hidden" name="name" value="{{ s.name }}"/>
+      <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Delete</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-icon">👤</div>
+    No students registered yet.
+    <br/><br/>
+    <a href="/register" class="btn btn-primary">Register First Student</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

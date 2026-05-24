@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <h1>Attendance Overview</h1>
+    <p>{% if is_range %}{{ date_from }} &rarr; {{ date_to }}{% else %}{{ date_from }}{% endif %}</p>
+  </div>
+  <form method="GET" action="/" class="controls">
+    <input type="text" name="search" placeholder="Search student..." value="{{ search }}"/>
+    <div class="date-range">
+      <input type="date" name="date_from" value="{{ date_from }}"/>
+      <span class="date-sep">→</span>
+      <input type="date" name="date_to"   value="{{ date_to }}"/>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/" class="btn btn-outline">Reset</a>
+    <a href="/export?date_from={{ date_from }}&date_to={{ date_to }}&search={{ search }}" class="btn btn-export">↓ CSV</a>
+  </form>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value blue">{{ total_people }}</div>
+    <div class="stat-sub">Registered in system</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">{% if is_range %}Attended (Range){% else %}Present Today{% endif %}</div>
+    <div class="stat-value green">{{ today_count }}</div>
+    <div class="stat-sub">{% if is_range %}{{ date_from }} → {{ date_to }}{% else %}As of {{ date_from }}{% endif %}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">{% if is_range %}Absent (Range){% else %}Absent Today{% endif %}</div>
+    <div class="stat-value red">{{ absent_count }}</div>
+    <div class="stat-sub">Not marked in period</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Days in Range</div>
+    <div class="stat-value amber">{{ range_days }}</div>
+    <div class="stat-sub">Session days tracked</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-row">
+  <div class="card">
+    <div class="card-title">7-Day Trend <span>Ending {{ date_to }}</span></div>
+    <canvas id="trendChart" height="100"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Attendance % <span>Selected range</span></div>
+    <div class="pct-list">
+      {% for p in per_person %}
+      {% set color = "#16A34A" if p.pct >= 75 else ("#D97706" if p.pct >= 50 else "#DC2626") %}
+      <div>
+        <div class="pct-header">
+          <span class="pct-name">{{ p.name }}</span>
+          <span class="pct-val">{{ p.days }}d · {{ p.pct }}%</span>
+        </div>
+        <div class="pct-bar-bg">
+          <div class="pct-bar-fill" style="width:{{ p.pct }}%;background:{{ color }};"></div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty"><div class="empty-icon">◎</div>No data yet</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Records Table -->
+<div class="card">
+  <div class="section-header">
+    <div class="section-title">
+      {% if is_range %}Records: {{ date_from }} → {{ date_to }}{% else %}Records: {{ date_from }}{% endif %}
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="record-count">{{ range_records|length }} records</span>
+      <a href="/export?date_from={{ date_from }}&date_to={{ date_to }}&search={{ search }}" class="btn btn-export btn-sm">↓ Export Range</a>
+      <a href="/export?date_from=2000-01-01&date_to=2099-12-31" class="btn btn-outline btn-sm">↓ Export All</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    {% if range_records %}
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in range_records %}
+        <tr>
+          <td class="time-mono">{{ loop.index }}</td>
+          <td><strong>{{ r[0] }}</strong></td>
+          <td class="time-mono">{{ r[1] }}</td>
+          <td class="time-mono">{{ r[2] }}</td>
+          <td><span class="badge badge-present">{{ r[3] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">📋</div>
+      No records found{% if search %} for "{{ search }}"{% endif %}.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: [{% for t in trend %}"{{ t.date[-5:] }}",{% endfor %}],
+    datasets: [{
+      data: [{% for t in trend %}{{ t.count }},{% endfor %}],
+      borderColor:'#2563EB', backgroundColor:'rgba(37,99,235,0.08)',
+      borderWidth:2, pointRadius:4, pointBackgroundColor:'#2563EB',
+      tension:0.4, fill:true
+    }]
+  },
+  options: {
+    responsive:true,
+    plugins:{ legend:{display:false} },
+    scales:{
+      y:{ beginAtZero:true, ticks:{stepSize:1,font:{family:'DM Mono',size:11}}, grid:{color:'#F0F0EC'} },
+      x:{ ticks:{font:{family:'DM Mono',size:11}}, grid:{display:false} }
+    }
+  }
+});
+</script>
+{% endblock %}

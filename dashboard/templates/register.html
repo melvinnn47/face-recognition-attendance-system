@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Register Student{% endblock %}
+
+{% block content %}
+<div class="header">
+  <div class="header-left">
+    <h1>Register New Student</h1>
+    <p>Capture face via webcam</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+  <!-- Register form -->
+  <div class="card">
+    <div class="card-title">Face Registration</div>
+    <form method="POST" action="/register/run">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" placeholder="e.g. Melvin Joseph" required style="width:100%;"/>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        📷 Open Webcam & Capture
+      </button>
+    </form>
+    <div style="margin-top:18px;padding:14px;background:var(--bg);border-radius:8px;font-size:13px;color:var(--muted);line-height:1.7;">
+      <strong style="color:var(--text);">How it works:</strong><br/>
+      1. Enter the student's name and click the button.<br/>
+      2. A webcam window will open on your screen.<br/>
+      3. Press <strong style="color:var(--text);">S</strong> to capture the face.<br/>
+      4. The window closes and the face is saved automatically.
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="card">
+    <div class="card-title">Tips for Best Accuracy</div>
+    <div style="display:flex;flex-direction:column;gap:14px;font-size:13.5px;line-height:1.6;">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-size:20px;">💡</span>
+        <div><strong>Good lighting</strong><br/><span style="color:var(--muted);">Face the light source — avoid backlighting.</span></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-size:20px;">📐</span>
+        <div><strong>Register multiple angles</strong><br/><span style="color:var(--muted);">Run registration 2–3 times per person with slightly different head positions.</span></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-size:20px;">📏</span>
+        <div><strong>Correct distance</strong><br/><span style="color:var(--muted);">Sit roughly arm's length from the webcam.</span></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-size:20px;">🚫</span>
+        <div><strong>No obstructions</strong><br/><span style="color:var(--muted);">Remove hats, sunglasses, or masks during registration.</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

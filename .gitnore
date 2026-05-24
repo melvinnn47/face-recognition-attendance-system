@@ -1,0 +1,26 @@
+# Database (contains real attendance data)
+database/attendance.db
+
+# Face encodings (personal biometric data)
+encodings/faces.pkl
+
+# Anti-spoof model (large file)
+antispoofing_model/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+venv/
+env/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Flask debug
+*.log
